@@ -1,0 +1,22 @@
+# secrets — NEVER commit
+.env
+.streamlit/secrets.toml
+
+# python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+build/
+dist/
+
+# virtualenvs
+.venv/
+venv/
+env/
+
+# os / editor
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/

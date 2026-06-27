@@ -1,0 +1,9 @@
+# --- AI Research Crew: LEAN app runtime deps only ---
+# (Keep this slim — heavy/optional deps live in requirements-optional.txt.
+#  A fat requirements.txt is what hung earlier Streamlit deploys.)
+streamlit>=1.36
+langgraph>=0.2.40
+langchain-core>=0.3
+langchain-groq>=0.2          # default LLM provider (Groq, free & fast)
+ddgs>=6.0                    # keyless DuckDuckGo search (import: `from ddgs import DDGS`)
+python-dotenv>=1.0

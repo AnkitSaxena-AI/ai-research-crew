@@ -1,0 +1,2 @@
+# Dev / test only.
+pytest>=8.0
