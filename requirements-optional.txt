@@ -1,3 +1,2 @@
 # Optional extras — install only if you use them.
 langchain-google-genai>=2.0   # Gemini provider  (LLM_PROVIDER=gemini)
-tavily-python>=0.5            # Tavily search     (SEARCH_BACKEND=tavily)

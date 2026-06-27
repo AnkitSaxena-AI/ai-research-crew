@@ -6,4 +6,5 @@ langgraph>=0.2.40
 langchain-core>=0.3
 langchain-groq>=0.2          # default LLM provider (Groq, free & fast)
 ddgs>=6.0                    # keyless DuckDuckGo search (import: `from ddgs import DDGS`)
+tavily-python>=0.5           # Tavily search API (works from cloud servers; deploy default)
 python-dotenv>=1.0
