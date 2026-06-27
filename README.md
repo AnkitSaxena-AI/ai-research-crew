@@ -7,11 +7,10 @@
 [![Streamlit](https://img.shields.io/badge/Demo-Streamlit-FF4B4B?logo=streamlit&logoColor=white)](https://streamlit.io/)
 [![Tests](https://img.shields.io/badge/offline%20tests-7%2F7%20passing-brightgreen)](tests/test_offline.py)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
-[![Live Demo](https://img.shields.io/badge/Live%20Demo-online-success?logo=streamlit)](REPLACE_WITH_STREAMLIT_URL)
+[![Live Demo](https://img.shields.io/badge/Live%20Demo-online-success?logo=streamlit)](https://ai-research-crew-ua49qctkn4z96mtrghbcfz.streamlit.app)
 
 ![AI Research Crew — the agent crew at work](assets/screenshot_app.png)
 
-> Replace the **Live Demo** badge URL above with your Streamlit Cloud link after deploying.
 
 ---
 
