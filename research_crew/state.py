@@ -33,3 +33,4 @@ class CrewState(TypedDict, total=False):
     transcript: List[Dict[str, Any]]  # ordered agent-conversation steps
     final_brief: str
     sources_used: List[Dict[str, str]]
+    grounded: bool                    # True only if real web sources backed the brief

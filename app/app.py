@@ -74,16 +74,21 @@ with st.sidebar:
         provider = "heuristic"
 
     st.divider()
+    _tavily_secret = _secret("TAVILY_API_KEY")
     search_label = st.selectbox(
         "Web search", ["DuckDuckGo (keyless)", "Tavily", "Off (no search)"],
-        help="DuckDuckGo needs no key. Tavily gives cleaner results but needs a free key.",
+        index=1 if _tavily_secret else 0,   # prefer Tavily when a key is configured (e.g. on a server)
+        help="DuckDuckGo is keyless but is often blocked on cloud servers (e.g. Streamlit "
+             "Cloud), which yields ungrounded answers. Tavily is an API that works from servers.",
     )
     tavily_key = ""
     if search_label.startswith("DuckDuckGo"):
         search_backend = "duckduckgo"
+        st.caption("⚠️ On a cloud server DuckDuckGo often returns nothing → ungrounded answers. "
+                   "Add a Tavily key and pick Tavily there.")
     elif search_label.startswith("Tavily"):
         search_backend = "tavily"
-        tavily_key = _key_field("Tavily", _secret("TAVILY_API_KEY"), "app.tavily.com")
+        tavily_key = _key_field("Tavily", _tavily_secret, "app.tavily.com")
     else:
         search_backend = "none"
 
@@ -158,6 +163,13 @@ if run and topic:
 
     brief = final.get("final_brief", "")
     if brief:
+        if not final.get("grounded", True):
+            st.warning(
+                "⚠️ **No live sources were retrieved**, so the brief below is the model's own "
+                "(possibly outdated) knowledge — not grounded or cited, and any fabricated "
+                "citations have been stripped. DuckDuckGo is often blocked on cloud servers; "
+                "switch **Web search → Tavily** (add a free key) for grounded, cited results."
+            )
         st.subheader("📄 Research brief")
         st.markdown(brief)
         st.download_button("⬇️ Download brief (Markdown)", brief,

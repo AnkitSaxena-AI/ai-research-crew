@@ -102,6 +102,8 @@ Full steps (venv, Windows notes, deploy) are in **[STEPS.md](STEPS.md)**.
 
 All settable from the app sidebar, or via env (`LLM_PROVIDER`, `GROQ_API_KEY`, `SEARCH_BACKEND`, `TAVILY_API_KEY`).
 
+> **Current events & deploying:** the LLM has a training cutoff, so the crew relies on **live search** for anything recent. DuckDuckGo is often blocked on cloud hosts (e.g. Streamlit Cloud) → add a free **Tavily** key (`TAVILY_API_KEY` in secrets) and the app uses it automatically. Every agent is given today's date and told to trust sources over its own memory; when **no** live sources are found the app flags the answer as ungrounded and **strips fabricated citations** instead of inventing them.
+
 ## 🧪 Offline tests
 
 ```bash
@@ -147,9 +149,7 @@ ai-research-crew/
 
 ## ⚠️ Limitations
 
-Brief quality depends on the live search results and the model; the crew grounds and cites but
-can't guarantee a source is correct. Demo mode is intentionally shallow (heuristic, non-LLM). The
-loop is bounded by design, so a very broad topic may finalize before it's exhaustive.
+Brief quality depends on the live search results and the model. The base LLM has a training cutoff, so **current-events accuracy comes only from live search** — without it (e.g. DuckDuckGo blocked on a cloud host) the app flags the answer as ungrounded and removes fabricated citations rather than guessing confidently. The crew grounds and cites but can't guarantee a source is correct. Demo mode is intentionally shallow (heuristic, non-LLM). The loop is bounded by design, so a very broad topic may finalize before it's exhaustive.
 
 ---
 

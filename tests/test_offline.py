@@ -166,3 +166,21 @@ def test_none_search_backend_returns_empty():
     from research_crew.search import make_search
     s = make_search(CrewConfig(search_backend="none"))
     assert s("anything", 3) == []
+
+
+def test_zero_sources_is_honest_and_strips_fabricated_citations():
+    # search returns nothing (simulates DuckDuckGo blocked on a cloud server)
+    crew = ResearchCrew(_cfg(), llm=StubLLM("writing_then_approve"), search=lambda q, k=3: [])
+    out = crew.run("Topic With No Sources")
+    assert out["grounded"] is False
+    assert out["sources_used"] == []
+    # the StubLLM writer emits [S1]/[S2]; with no real sources they MUST be stripped
+    assert "[S1]" not in out["final_brief"] and "[S2]" not in out["final_brief"]
+    assert "Ungrounded" in out["final_brief"]          # honest disclaimer present
+
+
+def test_grounded_run_keeps_citations_and_sources():
+    crew = ResearchCrew(_cfg(), llm=StubLLM("writing_then_approve"), search=StubSearch())
+    out = crew.run("Grounded Topic")
+    assert out["grounded"] is True
+    assert "## Sources" in out["final_brief"] and "[S1]" in out["final_brief"]

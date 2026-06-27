@@ -283,19 +283,52 @@ def route_after_critic(state, *, cfg) -> str:
     return "researcher" if critique.get("target") == "research" else "writer"
 
 
+def _clean_citations(text: str, valid: set) -> str:
+    """Drop any [S#] marker not backed by a REAL gathered source, then tidy artifacts.
+
+    Hard guarantee that the crew never displays a fabricated citation: if search
+    returned nothing (e.g. DuckDuckGo blocked on a cloud host) or the model over-cited,
+    those phantom markers are removed before the brief is shown.
+    """
+    text = re.sub(r"\[(S\d+)\]", lambda m: m.group(0) if m.group(1) in valid else "", text)
+    text = re.sub(r"\(\s*\)", "", text)
+    text = re.sub(r"\s+,", ",", text)
+    text = re.sub(r"(?:,\s*){2,}", ", ", text)
+    text = re.sub(r",\s*([.;:)])", r"\1", text)
+    text = re.sub(r"[ \t]{2,}", " ", text)
+    return text
+
+
 def finalize_step(state, *, cfg) -> Dict[str, Any]:
     draft = state.get("draft", "")
     sources = state.get("sources", [])
-    cited = set(re.findall(r"\[(S\d+)\]", draft))
-    used = [s for s in sources if s["id"] in cited] or sources
-    brief = draft.rstrip()
-    if used:
+    valid = {s["id"] for s in sources}
+    grounded = bool(valid)
+
+    brief = _clean_citations(draft, valid).rstrip()
+    used = [s for s in sources if s["id"] in set(re.findall(r"\[(S\d+)\]", brief))]
+
+    if not grounded:
+        brief = (
+            "> ⚠️ **Ungrounded answer - no live sources.** Web search returned no "
+            "results on this host (DuckDuckGo is commonly blocked on cloud servers such as "
+            "Streamlit Cloud). This brief was written from the model's own training knowledge "
+            "(cutoff ~late 2023), so it may be outdated or wrong on recent events and is **not "
+            "backed by citations**. Switch the sidebar search to **Tavily** (an API that works "
+            "from servers) or run locally for grounded, cited results.\n\n" + brief
+        )
+    elif used:
         lines = ["", "", "## Sources", ""]
         for s in used:
             label = s.get("title") or s.get("url") or s["id"]
             url = s.get("url", "")
             lines.append(f"- [{s['id']}] [{label}]({url})" if url else f"- [{s['id']}] {label}")
         brief = brief + "\n" + "\n".join(lines) + "\n"
-    step = _step("Crew", "Final brief assembled",
-                 f"{len(used)} sources cited - {int(state.get('revision', 0))} revision(s).")
-    return {"final_brief": brief, "sources_used": used, "transcript": _push(state, step)}
+
+    title = ("Final brief assembled - UNGROUNDED (no live sources)" if not grounded
+             else f"Final brief assembled - {len(used)} source(s) cited")
+    step = _step("Crew", title,
+                 f"grounded={grounded}; {len(used)} sources cited; "
+                 f"{int(state.get('revision', 0))} revision(s).")
+    return {"final_brief": brief, "sources_used": used, "grounded": grounded,
+            "transcript": _push(state, step)}

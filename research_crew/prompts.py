@@ -2,10 +2,30 @@
 
 Keeping every prompt in one file makes the crew's "personalities" easy to read,
 audit and tune. Each role has a focused job and a strict output contract.
+
+Date-awareness + grounding: `_grounding()` is injected into every reasoning step so the
+crew (a) knows today's date and (b) is forced to trust retrieved sources over its own
+(possibly stale) training knowledge — instead of describing current events as hypothetical.
 """
 from __future__ import annotations
 
+from datetime import date
 from typing import Dict, List
+
+
+def today_str() -> str:
+    return date.today().strftime("%B %d, %Y")
+
+
+def _grounding() -> str:
+    return (
+        f"It is currently {today_str()}. The search results below describe the present. Do NOT "
+        "describe events that have already happened (per the sources or today's date) as "
+        "hypothetical, future, or merely 'potential'. Your own training knowledge may be out of "
+        "date, so when it conflicts with the sources, TRUST THE SOURCES. Never assert a "
+        "time-sensitive fact you cannot support from the sources; if unsure, say so."
+    )
+
 
 # --------------------------------------------------------------------------- #
 #  PLANNER  — decomposes the topic into researchable sub-questions
@@ -21,7 +41,11 @@ PLANNER_SYSTEM = (
 
 
 def planner_user(topic: str, n: int) -> str:
-    return f"Topic: {topic}\n\nReturn {n} sub-questions as a JSON array of strings."
+    return (
+        f"It is currently {today_str()}. Frame the sub-questions about the CURRENT, actual state "
+        "of things (not hypotheticals), including the current year where useful.\n\n"
+        f"Topic: {topic}\n\nReturn {n} sub-questions as a JSON array of strings."
+    )
 
 
 # --------------------------------------------------------------------------- #
@@ -43,7 +67,7 @@ def researcher_user(topic: str, plan: List[str], sources: List[Dict[str, str]], 
     extra = f"\n\nThe CRITIC asked for deeper evidence on: {feedback}\n" if feedback else ""
     return (
         f"Topic: {topic}\n\nSub-questions:\n{qs}\n\nSearch results:\n{src}{extra}\n\n"
-        "Write the cited research notes now."
+        f"{_grounding()}\n\nWrite the cited research notes now."
     )
 
 
@@ -63,7 +87,7 @@ def analyst_user(topic: str, plan: List[str], research_notes: str) -> str:
     qs = "; ".join(plan) if plan else "(none)"
     return (
         f"Topic: {topic}\nSub-questions: {qs}\n\nResearch notes:\n{research_notes}\n\n"
-        "Write the structured analysis now."
+        f"{_grounding()}\n\nWrite the structured analysis now."
     )
 
 
@@ -75,14 +99,17 @@ WRITER_SYSTEM = (
     "for an informed but non-expert reader. Structure: an H1 title; a 2-3 sentence "
     "Executive Summary; 3-5 themed sections with H2 headers; and a short Conclusion / "
     "Outlook. Keep every [S#] citation attached to its claim. Be clear, balanced and "
-    "specific; do NOT add a Sources list (the app appends it). If the CRITIC gave "
-    "feedback, address it directly in this revision."
+    "specific; do NOT describe current or already-happened events as hypothetical; do NOT "
+    "add a Sources list (the app appends it). If the CRITIC gave feedback, address it."
 )
 
 
 def writer_user(topic: str, analysis: str, feedback: str = "") -> str:
     fb = f"\n\nCRITIC feedback to address in this revision:\n{feedback}\n" if feedback else ""
-    return f"Topic: {topic}\n\nAnalysis:\n{analysis}{fb}\n\nWrite the Markdown brief now."
+    return (
+        f"Topic: {topic}\n\nAnalysis:\n{analysis}{fb}\n\n{_grounding()}\n\n"
+        "Write the Markdown brief now."
+    )
 
 
 # --------------------------------------------------------------------------- #
@@ -109,6 +136,9 @@ def critic_user(topic: str, plan: List[str], draft: str, revision: int, max_revi
     )
     return (
         f"Topic: {topic}\nSub-questions: {qs}\n{budget}\n\nDRAFT:\n{draft}\n\n"
+        "Also set verdict=revise if the draft frames a real, already-happened event as "
+        "hypothetical, future, or merely 'potential' when the sources or today's date "
+        f"({today_str()}) show it has occurred.\n\n"
         "Return your JSON verdict now."
     )
 
